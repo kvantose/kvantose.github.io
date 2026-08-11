@@ -27,7 +27,7 @@ npm start
 
 ## Публикация
 
-Push в ветку `main` автоматически запускает `.github/workflows/deploy-pages.yml`: workflow проверяет код, собирает статический export и публикует его по адресу `https://kvantose.github.io`. В настройках репозитория GitHub Pages источником должен быть выбран **GitHub Actions**.
+Push в ветку `main` автоматически запускает `.github/workflows/deploy-pages.yml`: workflow собирает статический export и публикует его по адресу `https://kvantose.github.io`. В настройках репозитория GitHub Pages источником должен быть выбран **GitHub Actions**.
 
 ## Архитектура Next.js
 
