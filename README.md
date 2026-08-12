@@ -4,7 +4,7 @@
 
 ## Локальный запуск
 
-Требуется Node.js 20+.
+Требуется Node.js 24+ (тестовый стек `jsdom 30` использует Web API Node 24).
 
 ```bash
 npm install
