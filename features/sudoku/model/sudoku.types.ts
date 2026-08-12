@@ -53,6 +53,21 @@ export type AppSettings = {
   autoRemoveNotes: boolean;
   theme: ThemePreference;
   hintsEnabled: boolean;
+  hideUsedInBox: boolean;
+};
+
+export type CompletedGame = {
+  schemaVersion: number;
+  puzzleId: string;
+  seed: string;
+  generatorVersion: number;
+  difficulty: Difficulty;
+  puzzle: SudokuGrid;
+  solution: SudokuGrid;
+  elapsedSeconds: number;
+  mistakes: number;
+  hintsUsed: number;
+  completedAt: string;
 };
 
 export type PuzzleHistoryItem = {

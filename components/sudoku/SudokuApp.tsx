@@ -1,31 +1,42 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createInitialGame,
   sudokuReducer,
   type GameAction,
 } from "../../features/sudoku/model/sudoku.reducer";
+import { isDigitBlockedInSelectedBox } from "../../features/sudoku/model/sudoku.selectors";
 import type {
   AppSettings,
+  CompletedGame,
   Difficulty,
   GameState,
 } from "../../features/sudoku/model/sudoku.types";
 import { generateInWorker } from "../../features/sudoku/worker/generateInWorker";
+import { RU } from "../../shared/i18n/ru";
 import {
+  clearSavedGame,
   DEFAULT_SETTINGS,
+  loadCompletedGames,
   loadGame,
   loadPuzzleHistory,
   loadSettings,
   rememberPuzzle,
+  saveCompletedGame,
   saveGame,
   saveSettings,
 } from "../../shared/storage/sudokuStorage";
 import { CompletionDialog } from "./CompletionDialog";
+import { CompletedGameScreen, HistoryScreen } from "./CompletedHistory";
+import { ConfirmationDialog } from "./ConfirmationDialog";
 import { GameScreen } from "./GameScreen";
 import { SettingsDialog } from "./SettingsDialog";
 import { StartScreen } from "./StartScreen";
 import styles from "./Sudoku.module.css";
+
+type Screen = "home" | "game" | "history" | "completed";
 
 function createSeed(): string {
   try {
@@ -51,17 +62,21 @@ function playInputSound(): void {
     oscillator.stop(context.currentTime + 0.06);
     oscillator.addEventListener("ended", () => void context.close());
   } catch {
-    // Audio feedback is optional and must never interrupt the game.
+    // Звуковой отклик необязателен и не должен мешать игре.
   }
 }
 
-export function SudokuApp() {
+export function SudokuApp({ lead, seoDetails }: { lead: ReactNode; seoDetails: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
-  const [screen, setScreen] = useState<"home" | "game">("home");
+  const [screen, setScreen] = useState<Screen>("home");
   const [game, setGame] = useState<GameState | null>(null);
   const [savedGame, setSavedGame] = useState<GameState | null>(null);
+  const [completedGames, setCompletedGames] = useState<CompletedGame[]>([]);
+  const [selectedCompleted, setSelectedCompleted] = useState<CompletedGame | null>(null);
+  const [completedBackTarget, setCompletedBackTarget] = useState<"home" | "history">("home");
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
@@ -79,21 +94,17 @@ export function SudokuApp() {
       const restored = loadGame();
       setSavedGame(restored.game);
       setSettings(loadSettings());
-      if (restored.corrupted) {
-        setStorageWarning("Старое сохранение повреждено или несовместимо. Начните новую игру.");
-      }
+      if (restored.corrupted) setStorageWarning(RU.announcements.corruptedSave);
       setHydrated(true);
     }, 0);
+    loadCompletedGames().then(setCompletedGames);
     return () => window.clearTimeout(timeout);
   }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
     if (hydrated && !saveSettings(settings)) {
-      const timeout = window.setTimeout(
-        () => setStorageWarning("Локальное хранилище недоступно — настройки действуют только в этой вкладке."),
-        0,
-      );
+      const timeout = window.setTimeout(() => setStorageWarning(RU.announcements.settingsNotSaved), 0);
       return () => window.clearTimeout(timeout);
     }
   }, [hydrated, settings]);
@@ -101,9 +112,7 @@ export function SudokuApp() {
   useEffect(() => {
     if (!game) return;
     const timeout = window.setTimeout(() => {
-      if (!saveGame(game)) {
-        setStorageWarning("Не удалось сохранить прогресс. Не закрывайте эту вкладку.");
-      }
+      if (!saveGame(game)) setStorageWarning(RU.announcements.gameNotSaved);
     }, 200);
     return () => window.clearTimeout(timeout);
   }, [game]);
@@ -125,14 +134,31 @@ export function SudokuApp() {
   useEffect(() => {
     if (!game || game.status !== "completed" || recordedCompletion.current === game.puzzleId) return;
     recordedCompletion.current = game.puzzleId;
+    const completedAt = new Date().toISOString();
+    const completedGame: CompletedGame = {
+      schemaVersion: 1,
+      puzzleId: game.puzzleId,
+      seed: game.seed,
+      generatorVersion: game.generatorVersion,
+      difficulty: game.difficulty,
+      puzzle: [...game.puzzle],
+      solution: [...game.solution],
+      elapsedSeconds: game.elapsedSeconds,
+      mistakes: game.mistakes,
+      hintsUsed: game.hintsUsed,
+      completedAt,
+    };
     rememberPuzzle({
       id: game.puzzleId,
       puzzleKey: game.puzzleKey,
       difficulty: game.difficulty,
-      playedAt: new Date().toISOString(),
+      playedAt: completedAt,
       completed: true,
     });
-    setAnnouncement("Головоломка решена. Открыта статистика партии.");
+    saveCompletedGame(completedGame)
+      .then(setCompletedGames)
+      .catch(() => setStorageWarning(RU.announcements.historyNotSaved));
+    setAnnouncement(RU.announcements.completed);
   }, [game]);
 
   async function startGame(difficulty: Difficulty): Promise<void> {
@@ -140,7 +166,7 @@ export function SudokuApp() {
     generationLock.current = true;
     setIsGenerating(true);
     setGenerationError(null);
-    setAnnouncement("Генерируется новая головоломка.");
+    setAnnouncement(RU.announcements.generating);
     try {
       const history = loadPuzzleHistory();
       const puzzle = await generateInWorker({
@@ -160,43 +186,59 @@ export function SudokuApp() {
       setGame(nextGame);
       setSavedGame(nextGame);
       setScreen("game");
-      setAnnouncement("Головоломка готова. Таймер запущен.");
-    } catch (error) {
-      setGenerationError(
-        error instanceof Error
-          ? `${error.message} Нажмите на уровень, чтобы попробовать ещё раз.`
-          : "Не удалось создать головоломку. Попробуйте ещё раз.",
-      );
-      setAnnouncement("Ошибка генерации головоломки.");
+      setAnnouncement(RU.announcements.generated);
+    } catch {
+      setGenerationError(RU.announcements.generationFailed);
+      setAnnouncement(RU.announcements.generationFailed);
     } finally {
       generationLock.current = false;
       setIsGenerating(false);
     }
   }
 
+  function requestStart(difficulty: Difficulty): void {
+    if (savedGame && savedGame.status !== "completed") {
+      setPendingDifficulty(difficulty);
+      return;
+    }
+    void startGame(difficulty);
+  }
+
+  function confirmStart(): void {
+    const difficulty = pendingDifficulty;
+    setPendingDifficulty(null);
+    clearSavedGame();
+    setSavedGame(null);
+    if (difficulty) void startGame(difficulty);
+  }
+
   function continueGame(): void {
     if (!savedGame || savedGame.status === "completed") return;
     setGame(savedGame);
     setScreen("game");
-    setAnnouncement(savedGame.status === "paused" ? "Игра восстановлена на паузе." : "Игра восстановлена.");
+    setAnnouncement(savedGame.status === "paused" ? RU.announcements.restoredPaused : RU.announcements.restored);
   }
 
   function enterDigit(value: number): void {
     if (!game || game.status !== "playing") return;
     const index = game.selectedCell;
     if (game.puzzle[index] !== 0) {
-      setAnnouncement("Это исходная цифра, её нельзя изменить.");
+      setAnnouncement(RU.announcements.givenLocked);
       return;
     }
     if (game.noteMode) {
       dispatch({ type: "toggle-note", index, value });
-      setAnnouncement(`Заметка ${value} изменена.`);
+      setAnnouncement(RU.announcements.noteChanged(value));
     } else {
+      if (isDigitBlockedInSelectedBox(game, settings, value)) {
+        setAnnouncement(RU.announcements.valueBlocked(value));
+        return;
+      }
       dispatch({ type: "set-value", index, value, settings });
       setAnnouncement(
         settings.errorMode === "instant" && value !== game.solution[index]
-          ? `Введено ${value}. Ошибка.`
-          : `Введено ${value}.`,
+          ? RU.announcements.valueError(value)
+          : RU.announcements.valueEntered(value),
       );
     }
     if (settings.sound) playInputSound();
@@ -205,26 +247,26 @@ export function SudokuApp() {
   function deleteValue(): void {
     if (!game || game.status !== "playing") return;
     if (game.puzzle[game.selectedCell] !== 0) {
-      setAnnouncement("Исходную цифру нельзя стереть.");
+      setAnnouncement(RU.announcements.givenDelete);
       return;
     }
     dispatch({ type: "delete", index: game.selectedCell });
-    setAnnouncement("Клетка очищена.");
+    setAnnouncement(RU.announcements.cellCleared);
   }
 
   function useHint(): void {
     if (!game || game.status !== "playing") return;
     if (!settings.hintsEnabled) {
-      setAnnouncement("Подсказки выключены в настройках.");
+      setAnnouncement(RU.announcements.hintsOff);
       return;
     }
     const index = game.selectedCell;
     if (game.puzzle[index] !== 0 || game.values[index] === game.solution[index]) {
-      setAnnouncement("Выберите пустую редактируемую клетку.");
+      setAnnouncement(RU.announcements.chooseEditable);
       return;
     }
     dispatch({ type: "hint", index, autoRemoveNotes: settings.autoRemoveNotes });
-    setAnnouncement(`Подсказка: в клетке ${game.solution[index]}.`);
+    setAnnouncement(RU.announcements.hintValue(game.solution[index]));
   }
 
   function goHome(): void {
@@ -232,63 +274,89 @@ export function SudokuApp() {
     setScreen("home");
   }
 
-  function newGameAfterCompletion(): void {
+  function finishCompletion(): void {
+    clearSavedGame();
     setSavedGame(null);
     setGame(null);
     setScreen("home");
   }
 
-  if (!hydrated) {
-    return (
-      <main className={styles.loadingPage} aria-live="polite">
-        <span className={styles.spinner} />
-        <span>Подготавливаем судоку…</span>
-      </main>
+  function openCompleted(completedGame: CompletedGame, from: "home" | "history"): void {
+    setSelectedCompleted(completedGame);
+    setCompletedBackTarget(from);
+    setScreen("completed");
+  }
+
+  let content: ReactNode;
+  if (screen === "history") {
+    content = (
+      <HistoryScreen
+        games={completedGames}
+        onBack={() => setScreen("home")}
+        onOpen={(completedGame) => openCompleted(completedGame, "history")}
+      />
+    );
+  } else if (screen === "completed" && selectedCompleted) {
+    content = (
+      <CompletedGameScreen
+        game={selectedCompleted}
+        onBack={() => setScreen(completedBackTarget)}
+        onPlaySimilar={() => requestStart(selectedCompleted.difficulty)}
+      />
+    );
+  } else if (screen === "game" && game) {
+    content = (
+      <GameScreen
+        game={game}
+        settings={settings}
+        onHome={goHome}
+        onSettings={() => setSettingsOpen(true)}
+        onSelect={(index) => dispatch({ type: "select", index })}
+        onDigit={enterDigit}
+        onDelete={deleteValue}
+        onToggleNotes={() => dispatch({ type: "toggle-note-mode" })}
+        onUndo={() => dispatch({ type: "undo" })}
+        onRedo={() => dispatch({ type: "redo" })}
+        onHint={useHint}
+        onPause={() => dispatch({ type: "pause" })}
+        onResume={() => dispatch({ type: "resume" })}
+      />
+    );
+  } else {
+    content = (
+      <StartScreen
+        savedGame={savedGame}
+        completedGames={completedGames}
+        settings={settings}
+        isGenerating={isGenerating}
+        error={generationError}
+        storageWarning={storageWarning}
+        lead={lead}
+        seoDetails={seoDetails}
+        onStart={requestStart}
+        onContinue={continueGame}
+        onSettings={() => setSettingsOpen(true)}
+        onToggleHints={() => setSettings({ ...settings, hintsEnabled: !settings.hintsEnabled })}
+        onViewHistory={() => setScreen("history")}
+        onOpenCompleted={(completedGame) => openCompleted(completedGame, "home")}
+      />
     );
   }
 
   return (
     <>
-      {screen === "home" || !game ? (
-        <StartScreen
-          savedGame={savedGame}
-          settings={settings}
-          isGenerating={isGenerating}
-          error={generationError}
-          storageWarning={storageWarning}
-          onStart={startGame}
-          onContinue={continueGame}
-          onSettings={() => setSettingsOpen(true)}
-          onToggleHints={() => setSettings({ ...settings, hintsEnabled: !settings.hintsEnabled })}
-        />
-      ) : (
-        <GameScreen
-          game={game}
-          settings={settings}
-          onHome={goHome}
-          onSettings={() => setSettingsOpen(true)}
-          onSelect={(index) => dispatch({ type: "select", index })}
-          onDigit={enterDigit}
-          onDelete={deleteValue}
-          onToggleNotes={() => dispatch({ type: "toggle-note-mode" })}
-          onUndo={() => dispatch({ type: "undo" })}
-          onRedo={() => dispatch({ type: "redo" })}
-          onHint={useHint}
-          onPause={() => dispatch({ type: "pause" })}
-          onResume={() => dispatch({ type: "resume" })}
-        />
-      )}
+      {content}
 
       {settingsOpen && (
-        <SettingsDialog
-          settings={settings}
-          onChange={setSettings}
-          onClose={() => setSettingsOpen(false)}
-        />
+        <SettingsDialog settings={settings} onChange={setSettings} onClose={() => setSettingsOpen(false)} />
+      )}
+
+      {pendingDifficulty && (
+        <ConfirmationDialog onConfirm={confirmStart} onCancel={() => setPendingDifficulty(null)} />
       )}
 
       {game?.status === "completed" && screen === "game" && (
-        <CompletionDialog game={game} onNewGame={newGameAfterCompletion} />
+        <CompletionDialog game={game} onNewGame={finishCompletion} />
       )}
 
       <div className={styles.srOnly} aria-live="polite" aria-atomic="true">

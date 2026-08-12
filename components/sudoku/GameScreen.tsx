@@ -1,4 +1,6 @@
-import type { AppSettings, Difficulty, GameState } from "../../features/sudoku/model/sudoku.types";
+import { isDigitBlockedInSelectedBox } from "../../features/sudoku/model/sudoku.selectors";
+import type { AppSettings, GameState } from "../../features/sudoku/model/sudoku.types";
+import { difficultyLabels, formatGameTime, RU } from "../../shared/i18n/ru";
 import { Brand } from "./Brand";
 import {
   ChevronLeftIcon,
@@ -13,21 +15,6 @@ import {
 } from "./Icons";
 import { SudokuBoard } from "./SudokuBoard";
 import styles from "./Sudoku.module.css";
-
-const difficultyLabel: Record<Difficulty, string> = {
-  easy: "Лёгкий",
-  medium: "Средний",
-  hard: "Сложный",
-};
-
-function formatTime(totalSeconds: number): string {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return hours
-    ? `${hours}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`
-    : `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-}
 
 type Props = {
   game: GameState;
@@ -72,31 +59,31 @@ export function GameScreen({
   return (
     <main className={styles.gamePage}>
       <header className={styles.gameHeader}>
-        <button className={styles.backButton} onClick={onHome} aria-label="К выбору игры">
+        <button className={styles.backButton} onClick={onHome} aria-label={RU.common.backHome}>
           <ChevronLeftIcon />
         </button>
         <Brand compact />
         <div className={styles.gameHeaderActions}>
-          <button className={styles.iconButton} onClick={onSettings} aria-label="Открыть настройки">
+          <button className={styles.iconButton} onClick={onSettings} aria-label={RU.start.openSettings}>
             <SettingsIcon />
           </button>
         </div>
       </header>
 
-      <section className={styles.gameShell} aria-label="Текущая партия">
+      <section className={styles.gameShell} aria-label={RU.game.currentGame}>
         <div className={styles.boardColumn}>
           <div className={styles.gameMeta}>
             <div>
-              <span className={styles.difficultyPill}>{difficultyLabel[game.difficulty]}</span>
-              <small>№ {game.puzzleId.slice(-6).toUpperCase()}</small>
+              <span className={styles.difficultyPill}>{difficultyLabels[game.difficulty]}</span>
+              <small>{RU.common.puzzleNumber(game.puzzleId.slice(-6).toUpperCase())}</small>
             </div>
             <button
               className={styles.timerButton}
               onClick={paused ? onResume : onPause}
-              aria-label={paused ? "Продолжить игру" : "Поставить игру на паузу"}
+              aria-label={paused ? RU.game.resume : RU.game.pause}
             >
               {paused ? <PlayIcon /> : <PauseIcon />}
-              <time>{formatTime(game.elapsedSeconds)}</time>
+              <time>{formatGameTime(game.elapsedSeconds)}</time>
             </button>
           </div>
 
@@ -104,10 +91,10 @@ export function GameScreen({
             {paused ? (
               <div className={styles.pauseCard} role="status">
                 <span><PauseIcon /></span>
-                <h2>Небольшая пауза</h2>
-                <p>Поле скрыто, а таймер остановлен.</p>
+                <h2>{RU.game.pauseTitle}</h2>
+                <p>{RU.game.pauseDescription}</p>
                 <button className={styles.primaryButton} onClick={onResume} autoFocus>
-                  <PlayIcon /> Продолжить
+                  <PlayIcon /> {RU.common.continue}
                 </button>
               </div>
             ) : (
@@ -126,45 +113,48 @@ export function GameScreen({
           </div>
         </div>
 
-        <aside className={styles.controlPanel} aria-label="Панель управления">
+        <aside className={styles.controlPanel} aria-label={RU.game.controls}>
           <div className={styles.toolRow}>
-            <button onClick={onUndo} disabled={paused || game.undoStack.length === 0} aria-label="Отменить действие">
-              <UndoIcon /><span>Отмена</span>
+            <button onClick={onUndo} disabled={paused || game.undoStack.length === 0} aria-label={RU.game.undo}>
+              <UndoIcon /><span>{RU.game.undo}</span>
             </button>
-            <button onClick={onRedo} disabled={paused || game.redoStack.length === 0} aria-label="Повторить действие">
-              <RedoIcon /><span>Повтор</span>
+            <button onClick={onRedo} disabled={paused || game.redoStack.length === 0} aria-label={RU.game.redo}>
+              <RedoIcon /><span>{RU.game.redo}</span>
             </button>
-            <button onClick={onDelete} disabled={paused} aria-label="Очистить выбранную клетку">
-              <EraseIcon /><span>Стереть</span>
+            <button onClick={onDelete} disabled={paused} aria-label={RU.game.erase}>
+              <EraseIcon /><span>{RU.game.erase}</span>
             </button>
             <button
               onClick={onToggleNotes}
               disabled={paused}
               className={game.noteMode ? styles.toolActive : ""}
               aria-pressed={game.noteMode}
-              aria-label="Переключить заметки, горячая клавиша N"
+              aria-label={RU.game.notesToggle}
             >
-              <NoteIcon /><span>Заметки</span><i>{game.noteMode ? "Вкл" : "N"}</i>
+              <NoteIcon /><span>{RU.game.notes}</span><i>{game.noteMode ? RU.game.enabled : "N"}</i>
             </button>
             <button
               onClick={onHint}
               disabled={paused || !settings.hintsEnabled}
-              aria-label={settings.hintsEnabled ? "Подсказать выбранную клетку" : "Подсказки выключены"}
+              aria-label={settings.hintsEnabled ? RU.game.showHint : RU.game.hintsDisabled}
             >
-              <SparkleIcon /><span>Подсказка</span>
+              <SparkleIcon /><span>{RU.common.hints}</span>
             </button>
           </div>
 
-          <div className={styles.numberPad} aria-label="Цифровая панель">
+          <div className={styles.numberPad} aria-label={RU.game.numberPad}>
             {Array.from({ length: 9 }, (_, index) => {
               const value = index + 1;
               const placed = game.values.filter((cell) => cell === value).length;
+              const blockedByBox = isDigitBlockedInSelectedBox(game, settings, value);
+              const disabled = paused || (!game.noteMode && placed >= 9) || blockedByBox;
               return (
                 <button
                   key={value}
                   onClick={() => onDigit(value)}
-                  disabled={paused || placed >= 9}
-                  aria-label={`Ввести ${value}, размещено ${placed} из 9`}
+                  disabled={disabled}
+                  aria-disabled={disabled}
+                  aria-label={blockedByBox ? RU.game.numberUsedInBox(value) : RU.game.enterNumber(value, placed)}
                 >
                   <strong>{value}</strong>
                   <small>{Math.max(0, 9 - placed)}</small>
@@ -174,11 +164,10 @@ export function GameScreen({
           </div>
 
           <p className={styles.gameTip}>
-            {game.noteMode ? "Режим заметок включён: повторное нажатие уберёт цифру." : "Совет: удерживайте фокус на поле и вводите цифры с клавиатуры."}
+            {game.noteMode ? RU.game.notesTip : settings.hideUsedInBox ? RU.game.boxFilterTip : RU.game.keyboardTip}
           </p>
         </aside>
       </section>
     </main>
   );
 }
-

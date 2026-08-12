@@ -13,6 +13,7 @@ const SETTINGS: AppSettings = {
   autoRemoveNotes: true,
   theme: "system",
   hintsEnabled: true,
+  hideUsedInBox: true,
 };
 
 function puzzleWithEmptyCells(...emptyCells: number[]): PuzzleData {

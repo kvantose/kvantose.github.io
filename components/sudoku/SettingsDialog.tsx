@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { AppSettings } from "../../features/sudoku/model/sudoku.types";
+import { RU } from "../../shared/i18n/ru";
 import { CloseIcon } from "./Icons";
 import styles from "./Sudoku.module.css";
 
@@ -47,15 +48,15 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
         aria-labelledby="settings-title"
       >
         <header className={styles.dialogHeader}>
-          <div><span className={styles.eyebrow}>ПОД СЕБЯ</span><h2 id="settings-title">Настройки</h2></div>
-          <button className={styles.iconButton} onClick={onClose} aria-label="Закрыть настройки" autoFocus>
+          <div><span className={styles.eyebrow}>{RU.settings.eyebrow}</span><h2 id="settings-title">{RU.common.settings}</h2></div>
+          <button className={styles.iconButton} onClick={onClose} aria-label={RU.common.closeSettings} autoFocus>
             <CloseIcon />
           </button>
         </header>
 
         <div className={styles.settingsBody}>
           <fieldset className={styles.settingGroup}>
-            <legend>Оформление</legend>
+            <legend>{RU.settings.appearance}</legend>
             <div className={styles.segmented}>
               {(["system", "light", "dark"] as const).map((theme) => (
                 <button
@@ -64,25 +65,25 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
                   onClick={() => onChange({ ...settings, theme })}
                   aria-pressed={settings.theme === theme}
                 >
-                  {theme === "system" ? "Система" : theme === "light" ? "Светлая" : "Тёмная"}
+                  {theme === "system" ? RU.settings.system : theme === "light" ? RU.settings.light : RU.settings.dark}
                 </button>
               ))}
             </div>
           </fieldset>
 
           <fieldset className={styles.settingGroup}>
-            <legend>Проверка ошибок</legend>
+            <legend>{RU.settings.errorChecking}</legend>
             <div className={styles.segmented}>
               <button
                 className={settings.errorMode === "conflicts" ? styles.segmentActive : ""}
                 onClick={() => onChange({ ...settings, errorMode: "conflicts" })}
                 aria-pressed={settings.errorMode === "conflicts"}
-              >Только конфликты</button>
+              >{RU.settings.conflicts}</button>
               <button
                 className={settings.errorMode === "instant" ? styles.segmentActive : ""}
                 onClick={() => onChange({ ...settings, errorMode: "instant" })}
                 aria-pressed={settings.errorMode === "instant"}
-              >Сразу</button>
+              >{RU.settings.instant}</button>
             </div>
           </fieldset>
 
@@ -90,32 +91,37 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
             <Toggle
               checked={settings.highlightMatches}
               onChange={() => onChange({ ...settings, highlightMatches: !settings.highlightMatches })}
-              label="Одинаковые цифры"
-              description="Подсвечивать совпадения на поле"
+              label={RU.settings.matchingNumbers}
+              description={RU.settings.matchingNumbersDescription}
             />
             <Toggle
               checked={settings.autoRemoveNotes}
               onChange={() => onChange({ ...settings, autoRemoveNotes: !settings.autoRemoveNotes })}
-              label="Очищать заметки"
-              description="Убирать введённую цифру у соседей"
+              label={RU.settings.clearNotes}
+              description={RU.settings.clearNotesDescription}
             />
             <Toggle
               checked={settings.hintsEnabled}
               onChange={() => onChange({ ...settings, hintsEnabled: !settings.hintsEnabled })}
-              label="Подсказки"
-              description="Разрешить заполнение выбранной клетки"
+              label={RU.settings.hints}
+              description={RU.settings.hintsDescription}
+            />
+            <Toggle
+              checked={settings.hideUsedInBox}
+              onChange={() => onChange({ ...settings, hideUsedInBox: !settings.hideUsedInBox })}
+              label={RU.settings.hideUsedInBox}
+              description={RU.settings.hideUsedInBoxDescription}
             />
             <Toggle
               checked={settings.sound}
               onChange={() => onChange({ ...settings, sound: !settings.sound })}
-              label="Звук"
-              description="Тихий отклик при вводе"
+              label={RU.settings.sound}
+              description={RU.settings.soundDescription}
             />
           </div>
         </div>
-        <button className={styles.primaryButton} onClick={onClose}>Готово</button>
+        <button className={styles.primaryButton} onClick={onClose}>{RU.settings.save}</button>
       </section>
     </div>
   );
 }
-

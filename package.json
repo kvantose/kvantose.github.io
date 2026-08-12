@@ -1,17 +1,19 @@
 {
   "name": "bw_games",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/generate-social-image.mjs && next build",
     "start": "serve out",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:visual": "node scripts/capture-responsive.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/onest": "^5.3.0",
     "next": "16.3.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
@@ -29,6 +31,7 @@
     "eslint-config-next": "16.3.0",
     "jsdom": "^30.0.1",
     "serve": "^14.2.6",
+    "sharp": "^0.35.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",

@@ -1,3 +1,4 @@
+@import "@fontsource-variable/onest/wght.css";
 @import "tailwindcss";
 
 :root {
@@ -17,6 +18,21 @@
   --danger: #b3423f;
   --danger-soft: #f9e5e2;
   --shadow: 0 20px 60px rgb(40 50 43 / 10%);
+  --font-ui: "Onest Variable", "Segoe UI", sans-serif;
+  --font-display: var(--font-ui);
+  --font-numeric: "Onest Variable", ui-monospace, monospace;
+  --text-page-title: clamp(2rem, 7vw, 3.25rem);
+  --text-section-title: clamp(1.45rem, 4vw, 2rem);
+  --text-heading-3: 1.25rem;
+  --text-body: 1rem;
+  --text-caption: 0.75rem;
+  --text-button: 0.875rem;
+  --leading-tight: 1.08;
+  --leading-body: 1.65;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 650;
+  --tracking-tight: -0.035em;
   color-scheme: light;
 }
 
@@ -73,7 +89,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -94,6 +111,11 @@ input:focus-visible {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
 }
 
 ::selection {

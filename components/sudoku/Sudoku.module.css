@@ -168,11 +168,11 @@
 
 .welcomeCard h1 {
   margin: 12px 0 14px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(41px, 12vw, 72px);
-  font-weight: 400;
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  font-family: var(--font-display);
+  font-size: var(--text-page-title);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
 }
 
 .welcomeCard h1 em {
@@ -583,7 +583,7 @@
   color: var(--sage);
 }
 
-.pauseCard h2 { margin: 18px 0 6px; font-family: Georgia, serif; font-size: 28px; font-weight: 400; }
+.pauseCard h2 { margin: 18px 0 6px; font-family: var(--font-display); font-size: 28px; font-weight: 720; }
 .pauseCard p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
 
 .controlPanel {
@@ -646,7 +646,7 @@
 .numberPad button:active:not(:disabled) { transform: scale(0.95); background: var(--sage-soft); }
 .numberPad button:hover:not(:disabled) { border-color: var(--sage); }
 .numberPad button:disabled { opacity: 0.28; }
-.numberPad strong { color: var(--sage-strong); font-family: Georgia, serif; font-size: 25px; font-weight: 400; }
+.numberPad strong { color: var(--sage-strong); font-family: var(--font-numeric); font-size: 25px; font-weight: 650; }
 .numberPad small { color: var(--muted); font-size: 8px; }
 
 .gameTip {
@@ -718,9 +718,9 @@
 .dialogHeader h2,
 .completionDialog h2 {
   margin: 6px 0 0;
-  font-family: Georgia, serif;
+  font-family: var(--font-display);
   font-size: 30px;
-  font-weight: 400;
+  font-weight: 740;
 }
 
 .settingsBody { display: grid; gap: 18px; }
@@ -793,6 +793,202 @@
 .completionDialog > .primaryButton { width: 100%; }
 .keyboardHint { display: block; margin-top: 10px; color: var(--muted); font-size: 9px; }
 
+.recentHistory,
+.telegramCard,
+.seoContent {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+
+.recentHistory {
+  margin-top: 48px;
+}
+
+.historySectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.historySectionHeading h2,
+.seoContent h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.historySectionHeading button {
+  min-height: 44px;
+  padding: 8px 0 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--sage-strong);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.historyList {
+  display: grid;
+  gap: 10px;
+}
+
+.historyCard {
+  width: 100%;
+  min-height: 96px;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 13px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  text-align: left;
+  cursor: pointer;
+}
+
+.historyCard:hover {
+  border-color: var(--sage);
+  background: var(--surface-strong);
+}
+
+.miniGrid {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface-strong);
+}
+
+.miniGrid i {
+  display: grid;
+  place-items: center;
+  border-right: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  color: var(--sage-strong);
+  font-size: 4.7px;
+  font-style: normal;
+  font-weight: 580;
+  line-height: 1;
+}
+
+.miniGrid .miniGiven { color: var(--ink); font-weight: 800; }
+
+.historyCardBody,
+.historyCardBody > span:first-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.historyCardBody { gap: 10px; }
+.historyCardBody > span:first-child { gap: 3px; }
+.historyCardBody strong { font-size: 14px; }
+.historyCardBody small { color: var(--muted); font-size: 9px; }
+.historyStats { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.historyStats b { color: var(--ink); font-size: 10px; }
+.historyArrow { color: var(--sage); font-size: 20px; }
+
+.telegramCard {
+  min-height: 92px;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 14px;
+  margin-top: 48px;
+  padding: 15px 17px;
+  border: 1px solid color-mix(in srgb, #229ed9 55%, var(--line));
+  border-radius: 20px;
+  background: color-mix(in srgb, #229ed9 9%, var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.telegramCard:hover { transform: translateY(-2px); border-color: #229ed9; }
+.telegramCard > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; }
+.telegramCard strong { font-size: 15px; }
+.telegramCard small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.telegramIcon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #229ed9; color: white; }
+.telegramIcon svg { width: 26px; height: 26px; }
+
+.seoContent {
+  margin-top: 64px;
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.seoContent h2 + p { margin-top: 18px; }
+.seoContent h2:not(:first-child) { margin-top: 38px; }
+.seoContent p { margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.guideLinks { display: grid; gap: 8px; margin-top: 16px; }
+.guideLinks a { display: flex; flex-direction: column; gap: 3px; min-height: 64px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-decoration: none; }
+.guideLinks a:hover { border-color: var(--sage); }
+.guideLinks strong { font-size: 13px; }
+.guideLinks span { color: var(--muted); font-size: 10px; }
+
+.historyPage {
+  min-height: 100dvh;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 85% 10%, var(--sage-soft), transparent 32%), var(--bg);
+}
+
+.headerSpacer { width: 44px; height: 44px; }
+
+.historyShell {
+  width: min(100%, 760px);
+  margin: clamp(28px, 6vh, 68px) auto 0;
+}
+
+.historyShell h1,
+.completedDetails h1 {
+  margin: 10px 0 10px;
+  font-size: var(--text-page-title);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+
+.historyShell > p,
+.completedDetails > p { margin: 0 0 26px; color: var(--muted); line-height: 1.6; }
+
+.readOnlyBoard .cell { cursor: default; }
+.readOnlyBoard .givenCell { background: var(--sage-softer); }
+.completedGameShell { align-items: start; }
+.completedDetails { padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+.completedDetails > .primaryButton { width: 100%; }
+.completedIcon { width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 18px; border-radius: 16px; background: var(--sage-soft); color: var(--sage-strong); }
+.completedIcon svg { width: 26px; }
+
+.confirmDialog {
+  place-self: center;
+  width: min(100%, 430px);
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.confirmDialog h2 { margin: 0 0 10px; font-size: 25px; }
+.confirmDialog p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.confirmActions { display: grid; gap: 9px; margin-top: 24px; }
+.secondaryButton,
+.dangerButton { min-height: 48px; padding: 10px 16px; border-radius: 13px; font-weight: 700; cursor: pointer; }
+.secondaryButton { border: 1px solid var(--line); background: var(--surface-strong); }
+.dangerButton { border: 1px solid var(--danger); background: var(--danger); color: white; }
+
 @media (min-width: 520px) {
   .gamePage { padding-left: 18px; padding-right: 18px; }
   .numberPad { grid-template-columns: repeat(9, minmax(0, 1fr)); }
@@ -810,6 +1006,8 @@
   .difficultyCard .cardArrow { grid-column: 2; grid-row: 1 / 3; }
   .welcomeCard { max-width: 760px; }
   .startHeader { max-width: 900px; }
+  .historyList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recentHistory .historyCard { min-height: 104px; }
 }
 
 @media (min-width: 900px) {
@@ -830,11 +1028,12 @@
   .toolRow button { min-height: 58px; border-radius: 10px; }
   .toolRow svg { width: 18px; }
   .numberPad button { min-height: 48px; }
-  .welcomeCard h1 { font-size: 39px; }
+  .welcomeCard h1 { font-size: 32px; }
+  .historyCard { grid-template-columns: 64px minmax(0, 1fr) 18px; gap: 9px; padding: 9px; }
+  .miniGrid { width: 64px; height: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 1.8s; }
-  .difficultyCard, .iconButton, .numberPad button, .settingsDialog, .completionDialog { transition: none; animation: none; }
+  .difficultyCard, .iconButton, .numberPad button, .settingsDialog, .completionDialog, .telegramCard { transition: none; animation: none; }
 }
-

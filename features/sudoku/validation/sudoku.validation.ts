@@ -14,6 +14,17 @@ export function getBox(index: number): number {
   return Math.floor(getRow(index) / 3) * 3 + Math.floor(getColumn(index) / 3);
 }
 
+export function getUsedValuesInBox(grid: readonly number[], index: number): Set<number> {
+  const values = new Set<number>();
+  if (grid.length !== GRID_SIZE || index < 0 || index >= GRID_SIZE) return values;
+  const box = getBox(index);
+  for (let candidate = 0; candidate < GRID_SIZE; candidate += 1) {
+    const value = grid[candidate];
+    if (value !== 0 && getBox(candidate) === box) values.add(value);
+  }
+  return values;
+}
+
 export function isPeer(first: number, second: number): boolean {
   return (
     first !== second &&
@@ -82,4 +93,3 @@ export function isCompleted(values: SudokuGrid, solution: SudokuGrid): boolean {
     isValidGrid(values, true)
   );
 }
-

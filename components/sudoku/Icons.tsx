@@ -116,3 +116,19 @@ export function ChevronLeftIcon(props: IconProps) {
   );
 }
 
+export function TelegramIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M21.6 3.1 2.9 10.3c-1.3.5-1.3 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.1 1 .8 1 .5 0 .8-.2 1-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8L23 4.7c.3-1.3-.5-1.9-1.4-1.6ZM9.3 13l9.4-5.9c.5-.3.9-.1.6.2l-7.7 6.9-.3 3.2-2-4.4Z" />
+    </svg>
+  );
+}
+
+export function HistoryIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </IconBase>
+  );
+}

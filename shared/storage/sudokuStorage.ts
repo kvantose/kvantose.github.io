@@ -3,6 +3,7 @@ import {
 } from "../../features/sudoku/model/sudoku.reducer";
 import type {
   AppSettings,
+  CompletedGame,
   GameSnapshot,
   GameState,
   PuzzleHistoryItem,
@@ -11,6 +12,10 @@ import type {
 export const GAME_STORAGE_KEY = "sudoku.current.v2";
 export const SETTINGS_STORAGE_KEY = "sudoku.settings.v1";
 export const HISTORY_STORAGE_KEY = "sudoku.history.v1";
+export const COMPLETED_GAMES_STORAGE_KEY = "sudoku.completed.v1";
+export const COMPLETED_GAMES_LIMIT = 100;
+const COMPLETED_GAMES_DATABASE = "sudoku-history";
+const COMPLETED_GAMES_STORE = "completed-games";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   sound: false,
@@ -19,6 +24,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoRemoveNotes: true,
   theme: "system",
   hintsEnabled: true,
+  hideUsedInBox: true,
 };
 
 function getStorage(): Storage | null {
@@ -180,9 +186,153 @@ export function loadSettings(): AppSettings {
         typeof parsed.hintsEnabled === "boolean"
           ? parsed.hintsEnabled
           : DEFAULT_SETTINGS.hintsEnabled,
+      hideUsedInBox:
+        typeof parsed.hideUsedInBox === "boolean"
+          ? parsed.hideUsedInBox
+          : DEFAULT_SETTINGS.hideUsedInBox,
     };
   } catch {
     return DEFAULT_SETTINGS;
+  }
+}
+
+function isCompletedGame(value: unknown): value is CompletedGame {
+  if (!value || typeof value !== "object") return false;
+  const game = value as Partial<CompletedGame>;
+  return (
+    game.schemaVersion === 1 &&
+    typeof game.puzzleId === "string" &&
+    typeof game.seed === "string" &&
+    typeof game.generatorVersion === "number" &&
+    ["easy", "medium", "hard"].includes(game.difficulty ?? "") &&
+    isGrid(game.puzzle) &&
+    isGrid(game.solution) &&
+    Number.isInteger(game.elapsedSeconds) &&
+    Number.isInteger(game.mistakes) &&
+    Number.isInteger(game.hintsUsed) &&
+    typeof game.completedAt === "string" &&
+    !Number.isNaN(Date.parse(game.completedAt))
+  );
+}
+
+export function normalizeCompletedGames(value: unknown): CompletedGame[] {
+  if (!Array.isArray(value)) return [];
+  const unique = new Map<string, CompletedGame>();
+  value.filter(isCompletedGame).forEach((game) => {
+    const current = unique.get(game.puzzleId);
+    if (!current || Date.parse(game.completedAt) > Date.parse(current.completedAt)) {
+      unique.set(game.puzzleId, game);
+    }
+  });
+  return [...unique.values()]
+    .sort((first, second) => Date.parse(second.completedAt) - Date.parse(first.completedAt))
+    .slice(0, COMPLETED_GAMES_LIMIT);
+}
+
+function openCompletedGamesDatabase(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const request = indexedDB.open(COMPLETED_GAMES_DATABASE, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(COMPLETED_GAMES_STORE)) {
+        request.result.createObjectStore(COMPLETED_GAMES_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+  });
+}
+
+async function readCompletedGamesFromIndexedDb(): Promise<CompletedGame[]> {
+  const database = await openCompletedGamesDatabase();
+  if (!database) return [];
+  return new Promise((resolve) => {
+    const request = database
+      .transaction(COMPLETED_GAMES_STORE, "readonly")
+      .objectStore(COMPLETED_GAMES_STORE)
+      .get("history");
+    request.onsuccess = () => {
+      database.close();
+      resolve(normalizeCompletedGames(request.result));
+    };
+    request.onerror = () => {
+      database.close();
+      resolve([]);
+    };
+  });
+}
+
+async function writeCompletedGamesToIndexedDb(history: CompletedGame[]): Promise<boolean> {
+  const database = await openCompletedGamesDatabase();
+  if (!database) return false;
+  return new Promise((resolve) => {
+    const transaction = database.transaction(COMPLETED_GAMES_STORE, "readwrite");
+    transaction.objectStore(COMPLETED_GAMES_STORE).put(history, "history");
+    transaction.oncomplete = () => {
+      database.close();
+      resolve(true);
+    };
+    transaction.onerror = () => {
+      database.close();
+      resolve(false);
+    };
+  });
+}
+
+async function isStorageNearQuota(payload: string): Promise<boolean> {
+  try {
+    const storage = getStorage();
+    if (storage) {
+      let usedCharacters = 0;
+      for (let index = 0; index < storage.length; index += 1) {
+        const key = storage.key(index);
+        if (key) usedCharacters += key.length + (storage.getItem(key)?.length ?? 0);
+      }
+      const estimatedBytes = (usedCharacters + payload.length) * 2;
+      if (estimatedBytes >= 4.5 * 1024 * 1024) return true;
+    }
+    if (typeof navigator === "undefined" || !navigator.storage?.estimate) return false;
+    const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+    if (!quota) return false;
+    const payloadBytes = new Blob([payload]).size;
+    return usage / quota >= 0.85 || quota - usage < payloadBytes * 2;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadCompletedGames(): Promise<CompletedGame[]> {
+  let local: CompletedGame[] = [];
+  try {
+    local = normalizeCompletedGames(
+      JSON.parse(getStorage()?.getItem(COMPLETED_GAMES_STORAGE_KEY) ?? "[]"),
+    );
+  } catch {
+    local = [];
+  }
+  const indexed = await readCompletedGamesFromIndexedDb();
+  return normalizeCompletedGames([...local, ...indexed]);
+}
+
+export async function saveCompletedGame(
+  completedGame: CompletedGame,
+  existingHistory?: CompletedGame[],
+): Promise<CompletedGame[]> {
+  const base = existingHistory ?? (await loadCompletedGames());
+  const next = normalizeCompletedGames([completedGame, ...base]);
+  const serialized = JSON.stringify(next);
+  if (await isStorageNearQuota(serialized)) {
+    if (!(await writeCompletedGamesToIndexedDb(next))) throw new Error("completed-history-unavailable");
+    return next;
+  }
+  try {
+    const storage = getStorage();
+    if (!storage) throw new Error("storage-unavailable");
+    storage.setItem(COMPLETED_GAMES_STORAGE_KEY, serialized);
+    return next;
+  } catch {
+    if (!(await writeCompletedGamesToIndexedDb(next))) throw new Error("completed-history-unavailable");
+    return next;
   }
 }
 
@@ -223,4 +373,3 @@ export function rememberPuzzle(item: PuzzleHistoryItem): void {
     // Repeat protection is best-effort when storage is unavailable.
   }
 }
-

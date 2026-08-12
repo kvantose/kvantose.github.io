@@ -5,6 +5,7 @@ import {
   getConflictingCells,
   getRow,
 } from "../../features/sudoku/validation/sudoku.validation";
+import { RU } from "../../shared/i18n/ru";
 import styles from "./Sudoku.module.css";
 
 function classNames(...values: Array<string | false | undefined>): string {
@@ -13,19 +14,19 @@ function classNames(...values: Array<string | false | undefined>): string {
 
 function cellLabel(game: GameState, index: number, isError: boolean): string {
   const value = game.values[index];
-  const position = `Строка ${getRow(index) + 1}, столбец ${getColumn(index) + 1}`;
+  const position = RU.board.rowColumn(getRow(index) + 1, getColumn(index) + 1);
   if (value) {
     const type = game.puzzle[index]
-      ? "исходная цифра"
+      ? RU.board.given
       : game.hintedCells.includes(index)
-        ? "цифра подсказки"
-        : "ваша цифра";
-    return `${position}, ${value}, ${type}${isError ? ", ошибка" : ""}`;
+        ? RU.board.hinted
+        : RU.board.user;
+    return `${position}, ${value}, ${type}${isError ? `, ${RU.board.error}` : ""}`;
   }
   const notes = game.notes[index];
   return notes.length
-    ? `${position}, заметки: ${notes.join(", ")}`
-    : `${position}, пустая ячейка`;
+    ? `${position}, ${RU.board.notes}: ${notes.join(", ")}`
+    : `${position}, ${RU.board.empty}`;
 }
 
 type Props = {
@@ -107,7 +108,7 @@ export function SudokuBoard({
     <div
       className={styles.board}
       role="grid"
-      aria-label="Поле судоку 9 на 9"
+      aria-label={RU.board.label}
       onKeyDown={handleKeyDown}
     >
       {Array.from({ length: 9 }, (_, row) => (
@@ -171,4 +172,3 @@ export function SudokuBoard({
     </div>
   );
 }
-
